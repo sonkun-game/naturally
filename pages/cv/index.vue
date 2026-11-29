@@ -9,6 +9,14 @@ import './style.css';
 const containerRef = ref(null);
 const isRotating = ref(true);
 const rotationSpeed = ref(0.005);
+const isProfileOpen = ref(false);
+const activeSection = ref('Học vấn');
+
+const profileMenu = [
+    { label: 'Học vấn', icon: 'M12 3 2 8l10 5 10-5-10-5ZM6 10v5c3.5 2.5 8.5 2.5 12 0v-5M22 8v6' },
+    { label: 'Kinh nghiệm', icon: 'M3 7h18v13H3zM8 7V4h8v3M3 12h18M10 12v2h4v-2' },
+    { label: 'Công nghệ', icon: 'm8 3-5 9 5 9M16 3l5 9-5 9M14 2l-4 20' },
+];
 
 let scene, camera, renderer, controls, trophyGroup, particles;
 let animationFrameId = null;
@@ -160,10 +168,57 @@ onBeforeUnmount(() => {
         renderer.dispose();
     }
 });
+
+const selectSection = (section) => {
+    activeSection.value = section;
+    isProfileOpen.value = false;
+};
 </script>
 
 <template>
     <div class="trophy-wrapper">
+        <button class="profile-trigger" type="button" :aria-expanded="isProfileOpen" aria-label="Mở hồ sơ cá nhân"
+            @click="isProfileOpen = true">
+            <span class="trigger-avatar">NA</span>
+            <span class="trigger-label">Hồ sơ</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+            </svg>
+        </button>
+
+        <Transition name="drawer-fade">
+            <button v-if="isProfileOpen" class="drawer-backdrop" aria-label="Đóng menu"
+                @click="isProfileOpen = false"></button>
+        </Transition>
+        <Transition name="drawer-slide">
+            <aside v-if="isProfileOpen" class="profile-drawer" aria-label="Thông tin hồ sơ">
+                <div class="drawer-topline"><span class="drawer-kicker">HỒ SƠ CÁ NHÂN</span><button class="drawer-close"
+                        aria-label="Đóng" @click="isProfileOpen = false"><svg viewBox="0 0 24 24">
+                            <path d="m18 6-12 12M6 6l12 12" />
+                        </svg></button></div>
+                <div class="profile-card">
+                    <div class="profile-avatar">NA<span class="avatar-presence"></span></div>
+                    <h2>Hoàng Thái Sơn</h2>
+                    <a href="mailto:hello@example.com">mikechael74@gmail.com</a>
+                    <span class="profile-role">FULL STACK DEVELOPER · CREATIVE THINKER</span>
+                </div>
+                <div class="menu-heading">KHÁM PHÁ HỒ SƠ <span>03</span></div>
+                <nav class="profile-navigation" aria-label="Các mục hồ sơ">
+                    <button v-for="(item, index) in profileMenu" :key="item.label" class="profile-menu-item"
+                        :class="{ selected: activeSection === item.label }" @click="selectSection(item.label)">
+                        <span class="menu-icon"><svg viewBox="0 0 24 24">
+                                <path :d="item.icon" />
+                            </svg></span><span class="menu-label">{{ item.label }}</span><span class="menu-index">0{{
+                            index + 1 }}</span><svg class="menu-arrow" viewBox="0 0 24 24">
+                            <path d="m9 18 6-6-6-6" />
+                        </svg>
+                    </button>
+                </nav>
+                <div class="drawer-footer"><span class="footer-spark">✦</span><span>Được tạo bằng đam mê<br><b>và một
+                            chút caffeine.</b></span></div>
+            </aside>
+        </Transition>
+
         <!-- Khung chứa Canvas 3D -->
         <div ref="containerRef" class="canvas-container"></div>
 
@@ -337,5 +392,329 @@ onBeforeUnmount(() => {
     font-size: 12px;
     color: rgba(255, 236, 179, 0.65);
     text-align: center;
+}
+
+.profile-trigger {
+    position: absolute;
+    z-index: 20;
+    top: 24px;
+    left: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 13px 7px 7px;
+    border: 1px solid rgba(255, 231, 165, 0.28);
+    border-radius: 999px;
+    background: rgba(35, 3, 5, 0.52);
+    color: #fff4d2;
+    backdrop-filter: blur(14px);
+    cursor: pointer;
+    transition: background .2s, border-color .2s, transform .2s;
+}
+
+.profile-trigger:hover {
+    background: rgba(72, 10, 13, .88);
+    border-color: rgba(255, 224, 130, .65);
+    transform: translateY(-1px);
+}
+
+.trigger-avatar,
+.profile-avatar {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: #5b1715;
+    background: linear-gradient(145deg, #fff0b7, #dcae48);
+    font-weight: 800;
+    letter-spacing: -.05em;
+}
+
+.trigger-avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 11px;
+}
+
+.trigger-label {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.profile-trigger>svg,
+.drawer-close svg,
+.profile-menu-item svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.profile-trigger>svg {
+    width: 15px;
+    height: 15px;
+    color: rgba(255, 244, 210, .65);
+}
+
+.drawer-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 29;
+    border: 0;
+    background: rgba(15, 0, 1, .56);
+    backdrop-filter: blur(3px);
+    cursor: default;
+}
+
+.profile-drawer {
+    position: absolute;
+    z-index: 30;
+    inset: 0 auto 0 0;
+    width: min(390px, 88vw);
+    padding: 25px 25px 22px;
+    display: flex;
+    flex-direction: column;
+    color: #f9f0df;
+    background: linear-gradient(160deg, rgba(48, 10, 12, .98), rgba(25, 4, 6, .99));
+    border-right: 1px solid rgba(255, 224, 130, .2);
+    box-shadow: 24px 0 70px rgba(0, 0, 0, .4);
+    backdrop-filter: blur(24px);
+}
+
+.drawer-fade-enter-active,
+.drawer-fade-leave-active {
+    transition: opacity .25s ease;
+}
+
+.drawer-fade-enter-from,
+.drawer-fade-leave-to {
+    opacity: 0;
+}
+
+.drawer-slide-enter-active,
+.drawer-slide-leave-active {
+    transition: transform .32s cubic-bezier(.2, .8, .2, 1);
+}
+
+.drawer-slide-enter-from,
+.drawer-slide-leave-to {
+    transform: translateX(-100%);
+}
+
+.drawer-topline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.drawer-kicker,
+.menu-heading {
+    color: rgba(255, 224, 130, .64);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .19em;
+}
+
+.drawer-close {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 50%;
+    color: #f9f0df;
+    background: rgba(255, 255, 255, .05);
+    cursor: pointer;
+    transition: background .2s;
+}
+
+.drawer-close:hover {
+    background: rgba(255, 255, 255, .14);
+}
+
+.drawer-close svg {
+    width: 17px;
+    height: 17px;
+}
+
+.profile-card {
+    position: relative;
+    margin: 38px 0 34px;
+    padding: 0 0 27px;
+    text-align: center;
+    border-bottom: 1px solid rgba(255, 255, 255, .1);
+}
+
+.profile-avatar {
+    position: relative;
+    width: 88px;
+    height: 88px;
+    margin: 0 auto 17px;
+    border: 4px solid rgba(255, 235, 181, .13);
+    box-shadow: 0 0 0 1px rgba(255, 224, 130, .36), 0 12px 30px rgba(0, 0, 0, .3);
+    font-size: 25px;
+}
+
+.avatar-presence {
+    position: absolute;
+    right: 0;
+    bottom: 2px;
+    width: 14px;
+    height: 14px;
+    border: 3px solid #351012;
+    border-radius: 50%;
+    background: #8bd7a4;
+}
+
+.profile-card h2 {
+    margin: 0 0 6px;
+    color: #fff7e7;
+    font-size: 22px;
+    font-weight: 650;
+    letter-spacing: -.03em;
+}
+
+.profile-card a {
+    color: rgba(255, 239, 205, .64);
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.profile-card a:hover {
+    color: #ffe082;
+}
+
+.profile-role {
+    display: block;
+    margin-top: 15px;
+    color: rgba(255, 224, 130, .73);
+    font-size: 9px;
+    letter-spacing: .18em;
+}
+
+.menu-heading {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.menu-heading span {
+    color: rgba(255, 255, 255, .3);
+}
+
+.profile-navigation {
+    display: grid;
+    gap: 7px;
+}
+
+.profile-menu-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 12px 13px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    color: rgba(255, 245, 226, .76);
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    transition: background .2s, border-color .2s, color .2s;
+}
+
+.profile-menu-item:hover {
+    background: rgba(255, 255, 255, .06);
+    color: #fff8e9;
+}
+
+.profile-menu-item.selected {
+    border-color: rgba(255, 224, 130, .23);
+    color: #fff0bd;
+    background: linear-gradient(100deg, rgba(255, 215, 0, .13), rgba(255, 215, 0, .035));
+}
+
+.menu-icon {
+    width: 35px;
+    height: 35px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, .09);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .045);
+}
+
+.selected .menu-icon {
+    border-color: rgba(255, 224, 130, .24);
+    background: rgba(255, 215, 0, .12);
+}
+
+.menu-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.menu-label {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 550;
+}
+
+.menu-index {
+    color: rgba(255, 255, 255, .3);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.menu-arrow {
+    width: 15px;
+    height: 15px;
+    color: rgba(255, 255, 255, .35);
+}
+
+.selected .menu-arrow {
+    color: #ffe082;
+}
+
+.drawer-footer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: auto;
+    padding: 16px;
+    border: 1px solid rgba(255, 224, 130, .11);
+    border-radius: 12px;
+    color: rgba(255, 245, 226, .48);
+    font-size: 11px;
+    line-height: 1.6;
+    background: rgba(255, 255, 255, .025);
+}
+
+.drawer-footer b {
+    color: rgba(255, 245, 226, .75);
+    font-weight: 550;
+}
+
+.footer-spark {
+    color: #ffe082;
+    font-size: 18px;
+}
+
+@media (max-width: 600px) {
+    .profile-trigger {
+        top: 16px;
+        left: 16px;
+    }
+
+    .profile-drawer {
+        padding: 20px 20px 18px;
+    }
+
+    .profile-card {
+        margin-top: 27px;
+    }
+
+    .trophy-header {
+        top: 78px;
+    }
 }
 </style>
