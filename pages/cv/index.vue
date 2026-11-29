@@ -434,7 +434,6 @@ onBeforeUnmount(() => {
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
-    transition: background 0.2s;
 }
 
 .btn-toggle:hover {
@@ -477,7 +476,6 @@ onBeforeUnmount(() => {
     background: rgba(255, 255, 255, 0.08);
     color: #fff3b0;
     cursor: pointer;
-    transition: background 0.2s;
 }
 
 .btn-reset:hover {
