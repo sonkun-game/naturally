@@ -22,6 +22,11 @@
           link="/paranoma/kingdom"
           image="/img/paranoma/kingdom/kingdom.png"
         />
+        <SquareLink
+          title="Virtual Fish Tank"
+          link="/VirtualTank"
+          image="/img/paranoma/ocean/ocean.png"
+        />
       </div>
     </section>
   </main>
