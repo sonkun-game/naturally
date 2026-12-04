@@ -37,9 +37,7 @@
     font-size: clamp(20px, 4vw, 30px);
     font-weight: 700;
     letter-spacing: 0.1em;
-    background: linear-gradient(135deg, #fff3b0 0%, #ffd700 45%, #e6ac00 100%);
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.45));
+    color: rgba(255, 224, 130, 0.8);
 }
 
 .trophy-controls {

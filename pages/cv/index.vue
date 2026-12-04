@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createTrophy } from './trophy/Trophy.vue';
-import './style.css';
+import { createSparkling } from './effect/Sparkling.vue';
 
 const containerRef = ref(null);
 const isRotating = ref(true);
@@ -74,23 +74,7 @@ const initThree = () => {
     scene.add(shadowPlane);
 
     // Hạt bụi vàng lơ lửng
-    const particleCount = 70;
-    const particlePositions = new Float32Array(particleCount * 3);
-    for (let i = 0; i < particleCount; i++) {
-        particlePositions[i * 3] = (Math.random() - 0.5) * 7;
-        particlePositions[i * 3 + 1] = (Math.random() - 0.5) * 5;
-        particlePositions[i * 3 + 2] = (Math.random() - 0.5) * 6;
-    }
-    const particleGeo = new THREE.BufferGeometry();
-    particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
-    const particleMat = new THREE.PointsMaterial({
-        color: 0xffe066,
-        size: 0.035,
-        transparent: true,
-        opacity: 0.55,
-    });
-    particles = new THREE.Points(particleGeo, particleMat);
-    scene.add(particles);
+    particles = createSparkling(scene);
 
     // 7. OrbitControls
     controls = new OrbitControls(camera, renderer.domElement);
@@ -199,3 +183,5 @@ onBeforeUnmount(() => {
         </footer>
     </div>
 </template>
+
+<style src="./style.css"></style>
