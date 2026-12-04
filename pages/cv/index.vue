@@ -9,6 +9,14 @@ import { createSparkling } from './effect/Sparkling.vue';
 const containerRef = ref(null);
 const isRotating = ref(true);
 const rotationSpeed = ref(0.005);
+const isProfileOpen = ref(false);
+const activeSection = ref('Học vấn');
+
+const profileMenu = [
+    { label: 'Học vấn', icon: 'M12 3 2 8l10 5 10-5-10-5ZM6 10v5c3.5 2.5 8.5 2.5 12 0v-5M22 8v6' },
+    { label: 'Kinh nghiệm', icon: 'M3 7h18v13H3zM8 7V4h8v3M3 12h18M10 12v2h4v-2' },
+    { label: 'Công nghệ', icon: 'm8 3-5 9 5 9M16 3l5 9-5 9M14 2l-4 20' },
+];
 
 let scene, camera, renderer, controls, trophyGroup, particles;
 let animationFrameId = null;
@@ -144,10 +152,57 @@ onBeforeUnmount(() => {
         renderer.dispose();
     }
 });
+
+const selectSection = (section) => {
+    activeSection.value = section;
+    isProfileOpen.value = false;
+};
 </script>
 
 <template>
     <div class="trophy-wrapper">
+        <button class="profile-trigger" type="button" :aria-expanded="isProfileOpen" aria-label="Mở hồ sơ cá nhân"
+            @click="isProfileOpen = true">
+            <span class="trigger-avatar">NA</span>
+            <span class="trigger-label">Hồ sơ</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+            </svg>
+        </button>
+
+        <Transition name="drawer-fade">
+            <button v-if="isProfileOpen" class="drawer-backdrop" aria-label="Đóng menu"
+                @click="isProfileOpen = false"></button>
+        </Transition>
+        <Transition name="drawer-slide">
+            <aside v-if="isProfileOpen" class="profile-drawer" aria-label="Thông tin hồ sơ">
+                <div class="drawer-topline"><span class="drawer-kicker">HỒ SƠ CÁ NHÂN</span><button class="drawer-close"
+                        aria-label="Đóng" @click="isProfileOpen = false"><svg viewBox="0 0 24 24">
+                            <path d="m18 6-12 12M6 6l12 12" />
+                        </svg></button></div>
+                <div class="profile-card">
+                    <div class="profile-avatar">NA<span class="avatar-presence"></span></div>
+                    <h2>Hoàng Thái Sơn</h2>
+                    <a href="mailto:hello@example.com">mikechael74@gmail.com</a>
+                    <span class="profile-role">FULL STACK DEVELOPER · CREATIVE THINKER</span>
+                </div>
+                <div class="menu-heading">KHÁM PHÁ HỒ SƠ <span>03</span></div>
+                <nav class="profile-navigation" aria-label="Các mục hồ sơ">
+                    <button v-for="(item, index) in profileMenu" :key="item.label" class="profile-menu-item"
+                        :class="{ selected: activeSection === item.label }" @click="selectSection(item.label)">
+                        <span class="menu-icon"><svg viewBox="0 0 24 24">
+                                <path :d="item.icon" />
+                            </svg></span><span class="menu-label">{{ item.label }}</span><span class="menu-index">0{{
+                            index + 1 }}</span><svg class="menu-arrow" viewBox="0 0 24 24">
+                            <path d="m9 18 6-6-6-6" />
+                        </svg>
+                    </button>
+                </nav>
+                <div class="drawer-footer"><span class="footer-spark">✦</span><span>Được tạo bằng đam mê<br><b>và một
+                            chút caffeine.</b></span></div>
+            </aside>
+        </Transition>
+
         <!-- Khung chứa Canvas 3D -->
         <div ref="containerRef" class="canvas-container"></div>
 
