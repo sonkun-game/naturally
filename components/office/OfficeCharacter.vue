@@ -220,7 +220,7 @@ function poseArms(state: CharacterState) {
     book.visible = state === 'reviewing'
     book.position.set(0, reviewingAtSofa ? 1.42 : 2.43, reviewingAtSofa ? -0.22 : -0.73)
   }
-  if (keyboard) keyboard.visible = state !== 'reviewing' && state !== 'thinking'
+  if (keyboard) keyboard.visible = state !== 'reviewing' && state !== 'thinking' && !reviewingAtSofa
   if (head) {
     head.rotation.x = state === 'reviewing' ? -0.18 : state === 'thinking' ? -0.06 : 0
     head.rotation.z = state === 'thinking' ? 0.04 : 0
@@ -230,17 +230,17 @@ function poseArms(state: CharacterState) {
 function setState(next: CharacterState) {
   manualState = next
   if (next === currentState) return
-  const destination = next === 'thinking' ? thinkingPosition : next === 'reviewing' ? sofaPosition : seatedPosition
+  const destination = next === 'thinking' ? thinkingPosition : next === 'reviewing' || next === 'complete' ? sofaPosition : seatedPosition
   walkingToSeat = Boolean(sceneGroup.value && sceneGroup.value.position.distanceTo(destination) > 0.1)
-  reviewingAtSofa = next === 'reviewing'
+  reviewingAtSofa = next === 'reviewing' || next === 'complete'
   returnPoseApplied = !walkingToSeat
   if (sceneGroup.value) {
     transitionFrom.copy(sceneGroup.value.position)
     transitionFromYaw = sceneGroup.value.rotation.y
     stateStartedAt = lastTime
-    const loungeRoute = next === 'reviewing' || currentState === 'reviewing'
+    const loungeRoute = next === 'reviewing' || next === 'complete' || currentState === 'reviewing' || currentState === 'complete'
     if (walkingToSeat && loungeRoute) {
-      if (next === 'reviewing') {
+      if (next === 'reviewing' || next === 'complete') {
         transitionPath = [
           transitionFrom.clone(),
           new THREE.Vector3(-3.5, transitionFrom.y, Math.min(transitionFrom.z, 1.2)),
@@ -289,7 +289,7 @@ function update(time: number) {
   const movingToThinking = currentState === 'thinking'
   const travel = THREE.MathUtils.clamp((time - stateStartedAt) / transitionDuration, 0, 1)
   const easedTravel = travel * travel * (3 - 2 * travel)
-  const targetPosition = movingToThinking ? thinkingPosition : currentState === 'reviewing' ? sofaPosition : seatedPosition
+  const targetPosition = movingToThinking ? thinkingPosition : currentState === 'reviewing' || currentState === 'complete' ? sofaPosition : seatedPosition
   const targetYaw = movingToThinking ? thinkingYaw : 0
   if (transitionPath.length > 1 && travel < 1) {
     const segments = transitionPath.slice(1).map((point, index) => ({
