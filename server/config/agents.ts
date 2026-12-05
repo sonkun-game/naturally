@@ -4,7 +4,7 @@ export const agents = {
     name: "Codex",
     role: "Developer",
     avatar: "/characters/codex/idle.png",
-    workspace: "D:/AIOffice/projects/my-project",
+    workspace: "C:/Users/Admin/Documents/Projectv2",
     status: "idle",
   },
 };

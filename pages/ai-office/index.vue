@@ -21,6 +21,25 @@
         <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6l.7-1.4a1.7 1.7 0 0 1 3.2 1v3.2c0 4-2.5 6.2-6.1 6.2h-2.2c-2 0-3.3-.8-4.5-2.4L5.6 15a1.8 1.8 0 0 1 2.7-2.3L11 15" /><path d="M5 3 3 1m16 2 2-2" /></svg>
       </button>
     </div>
+    <form class="task-composer" @submit.prevent="assignTask">
+      <input
+        v-model="taskMessage"
+        type="text"
+        autocomplete="off"
+        placeholder="Nhập tin nhắn cho AI..."
+        aria-label="Tin nhắn cho AI"
+        :disabled="isAssigning"
+      />
+      <button
+        class="task-send"
+        type="submit"
+        aria-label="Gửi tin nhắn"
+        :disabled="isAssigning || !taskMessage.trim()"
+      >
+        <svg v-if="!isAssigning" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.8 13.2" /><path d="m21 3-6.5 18-3.7-7.3L3 10z" /></svg>
+        <span v-else class="send-spinner" aria-hidden="true" />
+      </button>
+    </form>
     <div class="ambient ambient-one" />
     <div class="ambient ambient-two" />
     <div class="frame frame-top" />
@@ -46,10 +65,13 @@ const characterStates: { id: CharacterState; label: string }[] = [
   { id: 'complete', label: 'Complete' },
 ]
 const activeCharacterState = ref<CharacterState>('idle')
+const taskMessage = ref('')
+const isAssigning = ref(false)
 const officeCharacter = ref<{
   attach: (scene: THREE.Scene) => void
-  update: (time: number) => void
+  update: (time: number, camera?: THREE.Camera, width?: number, height?: number) => void
   setState: (state: CharacterState) => void
+  setResponse: (response: string) => void
   detach: () => void
 } | null>(null)
 let renderer: THREE.WebGLRenderer | undefined
@@ -60,6 +82,34 @@ let resizeObserver: ResizeObserver | undefined
 function changeCharacterState(state: CharacterState) {
   activeCharacterState.value = state
   officeCharacter.value?.setState(state)
+}
+
+async function assignTask() {
+  const task = taskMessage.value.trim()
+  if (!task || isAssigning.value) return
+
+  isAssigning.value = true
+  officeCharacter.value?.setResponse('')
+  activeCharacterState.value = 'working'
+  officeCharacter.value?.setState('working')
+  try {
+    const response = await $fetch<{ threadId: string; status: string; result: string }>('/api/codex/test', {
+      method: 'POST',
+      body: { task },
+    })
+    console.log(response)
+    officeCharacter.value?.setResponse(response.result ?? '')
+    const nextState: CharacterState = response.status === 'completed' ? 'complete' : 'working'
+    activeCharacterState.value = nextState
+    officeCharacter.value?.setState(nextState)
+    taskMessage.value = ''
+  } catch (error) {
+    console.error('assignTask failed:', error)
+    activeCharacterState.value = 'idle'
+    officeCharacter.value?.setState('idle')
+  } finally {
+    isAssigning.value = false
+  }
 }
 
 onMounted(() => {
@@ -334,7 +384,7 @@ onMounted(() => {
   const animate = () => {
     frameId = requestAnimationFrame(animate)
     const t = clock.getElapsedTime()
-    officeCharacter.value?.update(t)
+    officeCharacter.value?.update(t, camera, host.clientWidth, host.clientHeight)
     coreGroup.position.y = Math.sin(t * 1.2) * 0.06
     core.rotation.y = t * 0.22
     halo.rotation.z = t * 0.18
@@ -390,6 +440,16 @@ body { background: #dce8e3; }
 .state-thinking { background: linear-gradient(145deg, #a88ed0, #75609e); }
 .state-reviewing { background: linear-gradient(145deg, #d9a66b, #a86f3b); }
 .state-complete { background: linear-gradient(145deg, #e5a66f, #c66c55); }
+.task-composer { position: absolute; z-index: 4; right: 4.5vw; bottom: 34px; display: flex; align-items: center; gap: 10px; width: min(390px, calc(100vw - 36px)); padding: 8px 9px 8px 20px; border: 1px solid rgba(255,255,255,.9); border-radius: 24px; background: rgba(248,250,246,.88); box-shadow: 0 12px 38px rgba(42,63,55,.2), inset 0 1px rgba(255,255,255,.92); backdrop-filter: blur(18px); }
+.task-composer input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: #33453e; font: 500 14px/1.4 Inter, sans-serif; }
+.task-composer input::placeholder { color: #788a81; opacity: 1; }
+.task-composer input:disabled { opacity: .65; }
+.task-send { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border: 0; border-radius: 16px; color: #fff; background: linear-gradient(145deg, #6da68b, #3d725b); box-shadow: 0 4px 12px rgba(54,103,79,.22); cursor: pointer; transition: transform .18s ease, filter .18s ease; }
+.task-send:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
+.task-send:disabled { opacity: .48; cursor: not-allowed; }
+.task-send svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.send-spinner { width: 17px; height: 17px; border: 2px solid rgba(255,255,255,.45); border-top-color: white; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .ambient { position: absolute; z-index: 1; border-radius: 50%; pointer-events: none; filter: blur(80px); opacity: .35; }
 .ambient-one { width: 30vw; height: 28vw; top: -17vw; right: -5vw; background: #e8c998; }
 .ambient-two { width: 25vw; height: 25vw; left: -15vw; bottom: -14vw; background: #91c9b6; }
@@ -401,6 +461,6 @@ body { background: #dce8e3; }
 .corner-tr { top: 4.5vh; right: 4.5vw; border-top: 1px solid rgba(255,255,255,.8); border-right: 1px solid rgba(255,255,255,.8); }
 .corner-bl { bottom: 4.5vh; left: 4.5vw; border-bottom: 1px solid rgba(255,255,255,.8); border-left: 1px solid rgba(255,255,255,.8); }
 .corner-br { bottom: 4.5vh; right: 4.5vw; border-bottom: 1px solid rgba(255,255,255,.8); border-right: 1px solid rgba(255,255,255,.8); }
-@media (max-width: 700px) { .office-page { height: 100dvh; } .office-canvas :deep(canvas) { touch-action: pan-y; } }
+@media (max-width: 700px) { .office-page { height: 100dvh; } .office-canvas :deep(canvas) { touch-action: pan-y; } .task-composer { right: 50%; bottom: 112px; transform: translateX(50%); } }
 @media (max-width: 420px) { .state-controls { gap: 7px; padding: 9px 10px; border-radius: 19px; } .state-button { width: 46px; height: 46px; flex-basis: 46px; border-radius: 15px; } }
 </style>

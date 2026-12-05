@@ -1,4 +1,7 @@
-<template><span class="character-anchor" aria-hidden="true" /></template>
+<template>
+  <span class="character-anchor" aria-hidden="true" />
+  <div v-if="responseText" ref="bubbleElement" class="character-bubble" role="status" aria-live="polite">{{ responseText }}</div>
+</template>
 
 <script setup lang="ts">
 import * as THREE from 'three'
@@ -7,6 +10,8 @@ type CharacterState = 'idle' | 'working' | 'thinking' | 'reviewing' | 'complete'
 
 const props = defineProps<{ state?: CharacterState }>()
 const sceneGroup = shallowRef<THREE.Group | null>(null)
+const responseText = ref('')
+const bubbleElement = ref<HTMLDivElement | null>(null)
 let scene: THREE.Scene | null = null
 let eyes: THREE.Mesh[] = []
 let leftArm: THREE.Mesh[] = []
@@ -233,26 +238,27 @@ function poseArms(state: CharacterState) {
   if (head) {
     head.rotation.x = state === 'reviewing' ? -0.18 : state === 'thinking' ? -0.06 : 0
     head.rotation.z = state === 'thinking' ? 0.04 : 0
+    if (state !== 'idle') head.rotation.y = 0
   }
 }
 
 function setState(next: CharacterState) {
   manualState = next
   if (next === currentState) return
-  const destination = next === 'thinking' ? thinkingPosition : next === 'reviewing' || next === 'complete' ? sofaPosition : next === 'idle' ? idlePosition : seatedPosition
+  const destination = next === 'thinking' ? thinkingPosition : next === 'reviewing' ? sofaPosition : next === 'idle' || next === 'complete' ? idlePosition : seatedPosition
   walkingToSeat = Boolean(sceneGroup.value && sceneGroup.value.position.distanceTo(destination) > 0.1)
-  reviewingAtSofa = next === 'reviewing' || next === 'complete'
+  reviewingAtSofa = next === 'reviewing'
   idlePoseAtFront = next === 'idle'
   returnPoseApplied = !walkingToSeat
   if (sceneGroup.value) {
     transitionFrom.copy(sceneGroup.value.position)
     transitionFromYaw = sceneGroup.value.rotation.y
     stateStartedAt = lastTime
-    const loungeRoute = next === 'reviewing' || next === 'complete' || currentState === 'reviewing' || currentState === 'complete'
-    const frontRoute = next === 'idle' || currentState === 'idle'
+    const loungeRoute = next === 'reviewing' || currentState === 'reviewing'
+    const frontRoute = next === 'idle' || next === 'complete' || currentState === 'idle' || currentState === 'complete'
     if (walkingToSeat && loungeRoute) {
-      if (next === 'reviewing' || next === 'complete') {
-        transitionPath = currentState === 'idle'
+      if (next === 'reviewing') {
+        transitionPath = currentState === 'idle' || currentState === 'complete'
           ? [transitionFrom.clone(), new THREE.Vector3(-3.6, 0, 4.2), new THREE.Vector3(4.9, 0, 4.2), destination.clone()]
           : [
               transitionFrom.clone(),
@@ -261,7 +267,7 @@ function setState(next: CharacterState) {
               new THREE.Vector3(4.9, 0, 4.2),
               destination.clone(),
             ]
-      } else if (next === 'idle') {
+      } else if (next === 'idle' || next === 'complete') {
         transitionPath = [
           transitionFrom.clone(),
           new THREE.Vector3(5.8, 0, 4.2),
@@ -280,7 +286,7 @@ function setState(next: CharacterState) {
       const routeLength = transitionPath.slice(1).reduce((distance, point, index) => distance + point.distanceTo(transitionPath[index]), 0)
       transitionDuration = Math.max(2.4, routeLength / 5.5)
     } else if (walkingToSeat && frontRoute) {
-      if (next === 'idle') {
+      if (next === 'idle' || next === 'complete') {
         transitionPath = [
           transitionFrom.clone(),
           new THREE.Vector3(-3.6, 0, transitionFrom.z),
@@ -318,7 +324,7 @@ function setState(next: CharacterState) {
   }
 }
 
-function update(time: number) {
+function update(time: number, camera?: THREE.Camera, width = 0, height = 0) {
   if (!sceneGroup.value) return
   lastTime = time
   if (props.state) {
@@ -331,8 +337,8 @@ function update(time: number) {
   const movingToThinking = currentState === 'thinking'
   const travel = THREE.MathUtils.clamp((time - stateStartedAt) / transitionDuration, 0, 1)
   const easedTravel = travel * travel * (3 - 2 * travel)
-  const targetPosition = movingToThinking ? thinkingPosition : currentState === 'reviewing' || currentState === 'complete' ? sofaPosition : currentState === 'idle' ? idlePosition : seatedPosition
-  const targetYaw = movingToThinking || currentState === 'idle' ? frontFacingYaw : 0
+  const targetPosition = movingToThinking ? thinkingPosition : currentState === 'reviewing' ? sofaPosition : currentState === 'idle' || currentState === 'complete' ? idlePosition : seatedPosition
+  const targetYaw = movingToThinking || currentState === 'idle' || currentState === 'complete' ? frontFacingYaw : 0
   if (transitionPath.length > 1 && travel < 1) {
     const segments = transitionPath.slice(1).map((point, index) => ({
       start: transitionPath[index],
@@ -364,7 +370,7 @@ function update(time: number) {
   }
   if (!movingToThinking && travel >= 1) {
     const didWalkToSeat = walkingToSeat
-    const staysStanding = currentState === 'idle'
+    const staysStanding = currentState === 'idle' || currentState === 'complete'
     for (const part of seatedParts) part.visible = !staysStanding
     for (const part of standingLegs) part.visible = staysStanding
     if (didWalkToSeat && !returnPoseApplied) {
@@ -392,6 +398,18 @@ function update(time: number) {
     for (const eye of eyes) eye.scale.y = blinking ? 0.08 : 1
     if (phase > blinkAt + 0.8) blinkAt = (blinkAt + 2.3) % 6.2
   }
+  if (responseText.value && bubbleElement.value && camera && width > 0 && height > 0) {
+    const bubbleAnchor = sceneGroup.value.localToWorld(new THREE.Vector3(0, 3.35, 0))
+    bubbleAnchor.project(camera)
+    const left = THREE.MathUtils.clamp((bubbleAnchor.x + 1) * width / 2, 18, width - 18)
+    const top = THREE.MathUtils.clamp((1 - bubbleAnchor.y) * height / 2, 24, height - 24)
+    bubbleElement.value.style.left = `${left}px`
+    bubbleElement.value.style.top = `${top}px`
+  }
+}
+
+function setResponse(response: string) {
+  responseText.value = response
 }
 
 function detach() {
@@ -420,9 +438,11 @@ function detach() {
   manualState = null
 }
 
-defineExpose({ attach, update, setState, detach })
+defineExpose({ attach, update, setState, setResponse, detach })
 </script>
 
-<style scoped>
+<style>
 .character-anchor { display: none; }
+.character-bubble { position: absolute; z-index: 6; max-width: min(360px, calc(100vw - 36px)); min-width: 92px; padding: 14px 18px; transform: translate(-50%, -100%); border: 1px solid rgba(255,255,255,.95); border-radius: 18px 18px 18px 5px; background: rgba(255,253,246,.96); box-shadow: 0 12px 32px rgba(35,58,48,.2), inset 0 1px rgba(255,255,255,.9); color: #344941; font: 500 14px/1.55 Inter, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; backdrop-filter: blur(14px); }
+.character-bubble-comment::after { position: absolute; left: 0; bottom: -7px; width: 13px; height: 13px; border-right: 1px solid rgba(255,255,255,.95); border-bottom: 1px solid rgba(255,255,255,.95); background: #fffdf6; content: ''; transform: skewY(35deg) rotate(20deg); }
 </style>
