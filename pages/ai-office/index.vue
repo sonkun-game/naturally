@@ -1,6 +1,26 @@
 <template>
   <main class="office-page">
     <div ref="mount" class="office-canvas" aria-label="3D office scene" />
+    <OfficeCharacter ref="officeCharacter" />
+    <div class="state-controls" role="group" aria-label="Character states">
+      <button
+        v-for="state in characterStates"
+        :key="state.id"
+        class="state-button"
+        :class="[`state-${state.id}`, { selected: activeCharacterState === state.id }]"
+        type="button"
+        :aria-label="state.label"
+        :aria-pressed="activeCharacterState === state.id"
+        :title="state.label"
+        @click="changeCharacterState(state.id)"
+      >
+        <svg v-if="state.id === 'idle'" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" /><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2.5 12h2m15 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+        <svg v-else-if="state.id === 'working'" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M7 9h.01M10 9h.01M13 9h.01M16 9h.01M8 12h.01M11 12h.01M14 12h.01M9 15h6M8 21h8m-4-4v4" /></svg>
+        <svg v-else-if="state.id === 'thinking'" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 18.2h5M10 21h4M8.7 14.7a6 6 0 1 1 6.6 0c-.8.6-1.1 1.2-1.1 2h-4.4c0-.8-.3-1.4-1.1-2Z" /><path d="m8 3-1-1m10 1 1-1" /></svg>
+        <svg v-else-if="state.id === 'reviewing'" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h6a3 3 0 0 1 3 3v12a3 3 0 0 0-3-3H4zM20 4.5h-4a3 3 0 0 0-3 3v12a3 3 0 0 1 3-3h4z" /><path d="M6.5 8h3m-3 3h3m5-3h3m-3 3h3" /></svg>
+        <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6l.7-1.4a1.7 1.7 0 0 1 3.2 1v3.2c0 4-2.5 6.2-6.1 6.2h-2.2c-2 0-3.3-.8-4.5-2.4L5.6 15a1.8 1.8 0 0 1 2.7-2.3L11 15" /><path d="M5 3 3 1m16 2 2-2" /></svg>
+      </button>
+    </div>
     <div class="ambient ambient-one" />
     <div class="ambient ambient-two" />
     <div class="frame frame-top" />
@@ -17,10 +37,30 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
 const mount = ref<HTMLDivElement | null>(null)
+type CharacterState = 'idle' | 'working' | 'thinking' | 'reviewing' | 'complete'
+const characterStates: { id: CharacterState; label: string }[] = [
+  { id: 'idle', label: 'Idle' },
+  { id: 'working', label: 'Working' },
+  { id: 'thinking', label: 'Thinking' },
+  { id: 'reviewing', label: 'Reviewing' },
+  { id: 'complete', label: 'Complete' },
+]
+const activeCharacterState = ref<CharacterState>('idle')
+const officeCharacter = ref<{
+  attach: (scene: THREE.Scene) => void
+  update: (time: number) => void
+  setState: (state: CharacterState) => void
+  detach: () => void
+} | null>(null)
 let renderer: THREE.WebGLRenderer | undefined
 let controls: OrbitControls | undefined
 let frameId = 0
 let resizeObserver: ResizeObserver | undefined
+
+function changeCharacterState(state: CharacterState) {
+  activeCharacterState.value = state
+  officeCharacter.value?.setState(state)
+}
 
 onMounted(() => {
   const host = mount.value
@@ -294,6 +334,7 @@ onMounted(() => {
   const animate = () => {
     frameId = requestAnimationFrame(animate)
     const t = clock.getElapsedTime()
+    officeCharacter.value?.update(t)
     coreGroup.position.y = Math.sin(t * 1.2) * 0.06
     core.rotation.y = t * 0.22
     halo.rotation.z = t * 0.18
@@ -311,12 +352,14 @@ onMounted(() => {
   }
   resizeObserver = new ResizeObserver(resize)
   resizeObserver.observe(host)
+  officeCharacter.value?.attach(scene)
   resize()
   animate()
 })
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(frameId)
+  officeCharacter.value?.detach()
   resizeObserver?.disconnect()
   controls?.dispose()
   if (renderer) {
@@ -336,6 +379,17 @@ body { background: #dce8e3; }
 .office-canvas { position: absolute; inset: 0; }
 .office-canvas :deep(canvas) { display: block; width: 100%; height: 100%; cursor: grab; outline: none; }
 .office-canvas :deep(canvas:active) { cursor: grabbing; }
+.state-controls { position: absolute; z-index: 4; left: 50%; bottom: max(5.5vh, 28px); display: flex; align-items: center; gap: 13px; padding: 12px 16px; transform: translateX(-50%); border: 1px solid rgba(255,255,255,.82); border-radius: 24px; background: rgba(248,250,246,.78); box-shadow: 0 12px 38px rgba(42,63,55,.2), inset 0 1px rgba(255,255,255,.9); backdrop-filter: blur(18px); }
+.state-button { display: grid; width: 52px; height: 52px; flex: 0 0 52px; place-items: center; border: 1px solid rgba(255,255,255,.84); border-radius: 18px; color: #fff; cursor: pointer; box-shadow: 0 5px 14px rgba(40,55,49,.16), inset 0 1px rgba(255,255,255,.32); transition: transform .18s ease, box-shadow .18s ease, filter .18s ease; }
+.state-button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.state-button:hover { transform: translateY(-4px); filter: saturate(1.16) brightness(1.06); box-shadow: 0 10px 20px rgba(40,55,49,.23), inset 0 1px rgba(255,255,255,.35); }
+.state-button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.state-button.selected { transform: translateY(-3px); box-shadow: 0 0 0 3px rgba(255,255,255,.94), 0 9px 22px rgba(40,55,49,.28); }
+.state-idle { background: linear-gradient(145deg, #7aa48d, #456b5a); }
+.state-working { background: linear-gradient(145deg, #63a9bc, #377285); }
+.state-thinking { background: linear-gradient(145deg, #a88ed0, #75609e); }
+.state-reviewing { background: linear-gradient(145deg, #d9a66b, #a86f3b); }
+.state-complete { background: linear-gradient(145deg, #e5a66f, #c66c55); }
 .ambient { position: absolute; z-index: 1; border-radius: 50%; pointer-events: none; filter: blur(80px); opacity: .35; }
 .ambient-one { width: 30vw; height: 28vw; top: -17vw; right: -5vw; background: #e8c998; }
 .ambient-two { width: 25vw; height: 25vw; left: -15vw; bottom: -14vw; background: #91c9b6; }
@@ -348,4 +402,5 @@ body { background: #dce8e3; }
 .corner-bl { bottom: 4.5vh; left: 4.5vw; border-bottom: 1px solid rgba(255,255,255,.8); border-left: 1px solid rgba(255,255,255,.8); }
 .corner-br { bottom: 4.5vh; right: 4.5vw; border-bottom: 1px solid rgba(255,255,255,.8); border-right: 1px solid rgba(255,255,255,.8); }
 @media (max-width: 700px) { .office-page { height: 100dvh; } .office-canvas :deep(canvas) { touch-action: pan-y; } }
+@media (max-width: 420px) { .state-controls { gap: 7px; padding: 9px 10px; border-radius: 19px; } .state-button { width: 46px; height: 46px; flex-basis: 46px; border-radius: 15px; } }
 </style>
