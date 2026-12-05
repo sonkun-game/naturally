@@ -6,7 +6,6 @@ import * as THREE from 'three'
 type CharacterState = 'idle' | 'working' | 'thinking' | 'reviewing' | 'complete'
 
 const props = defineProps<{ state?: CharacterState }>()
-const states: CharacterState[] = ['idle', 'working', 'thinking', 'reviewing', 'complete']
 const sceneGroup = shallowRef<THREE.Group | null>(null)
 let scene: THREE.Scene | null = null
 let eyes: THREE.Mesh[] = []
@@ -25,16 +24,19 @@ let leftHandBaseY = 0
 let rightHandBaseY = 0
 let lastTime = 0
 let stateStartedAt = 0
-let transitionFrom = new THREE.Vector3(-2.2, 0, -0.98)
+let transitionFrom = new THREE.Vector3(-3, 0, 4)
 let transitionFromYaw = 0
 let walkingToSeat = false
 let returnPoseApplied = false
 const seatedPosition = new THREE.Vector3(-2.2, 0, -0.98)
-const thinkingPosition = new THREE.Vector3(-1.5, 0, 1.15)
+const idlePosition = new THREE.Vector3(-3, 0, 4)
+const thinkingPosition = new THREE.Vector3(-3, 0, 1.15)
 const sofaPosition = new THREE.Vector3(4.9, -0.05, 1.75)
 const thinkingYaw = -Math.PI * 0.72
+const frontFacingYaw = -Math.PI * 0.9
 let transitionDuration = 1.15
 let reviewingAtSofa = false
+let idlePoseAtFront = true
 let transitionPath: THREE.Vector3[] = []
 
 const material = (color: string, roughness = 0.8, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness })
@@ -75,8 +77,11 @@ function attach(target: THREE.Scene) {
   scene = target
   const root = new THREE.Group()
   root.name = 'OfficeCharacter'
-  // Seat the character at the left workstation, facing the desk and its screens.
-  root.position.set(-2.2, 0, -0.98)
+  // Idle begins at the front of the room, standing and facing the camera.
+  root.position.copy(idlePosition)
+  root.rotation.y = frontFacingYaw
+  transitionFrom.copy(idlePosition)
+  transitionFromYaw = frontFacingYaw
   target.add(root)
   sceneGroup.value = root
 
@@ -100,16 +105,17 @@ function attach(target: THREE.Scene) {
   shoeL.rotation.x = -0.08
   shoeR.rotation.x = -0.08
   seatedParts = [thighL, thighR, shinL, shinR, shoeL, shoeR]
+  for (const part of seatedParts) part.visible = false
   standingLegs = [
     addMesh(root, capsule(0.16, 0.75, trousers), [-0.23, 0.58, 0.12]),
     addMesh(root, capsule(0.16, 0.75, trousers), [0.23, 0.58, 0.12]),
   ]
-  for (const leg of standingLegs) leg.visible = false
+  for (const leg of standingLegs) leg.visible = true
   const standShoeL = addMesh(root, new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 0.43), shoeMat), [-0.23, 0.12, -0.03])
   const standShoeR = addMesh(root, new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 0.43), shoeMat), [0.23, 0.12, -0.03])
   standingLegs.push(standShoeL, standShoeR)
-  standShoeL.visible = false
-  standShoeR.visible = false
+  standShoeL.visible = true
+  standShoeR.visible = true
 
   torso = addMesh(root, new THREE.Mesh(new THREE.CapsuleGeometry(0.43, 0.67, 6, 12), sweater), [0, 1.76, 0.04])
   torso.rotation.x = -0.08
@@ -201,6 +207,9 @@ function poseArms(state: CharacterState) {
   } else if (state === 'working') {
     elbowL = new THREE.Vector3(-0.53, 1.69, -0.25); wristL = new THREE.Vector3(-0.33, 1.95, -0.68); handL = new THREE.Vector3(-0.26, 1.98, -0.83)
     elbowR = new THREE.Vector3(0.53, 1.69, -0.25); wristR = new THREE.Vector3(0.33, 1.95, -0.68); handR = new THREE.Vector3(0.26, 1.98, -0.83)
+  } else if (state === 'idle' && idlePoseAtFront) {
+    elbowL = new THREE.Vector3(-0.5, 1.62, 0.06); wristL = new THREE.Vector3(-0.53, 1.28, 0.08); handL = new THREE.Vector3(-0.52, 1.14, 0.08)
+    elbowR = new THREE.Vector3(0.5, 1.62, 0.06); wristR = new THREE.Vector3(0.53, 1.28, 0.08); handR = new THREE.Vector3(0.52, 1.14, 0.08)
   } else {
     elbowL = new THREE.Vector3(-0.58, 1.65, -0.18); wristL = new THREE.Vector3(-0.44, 1.9, -0.54); handL = new THREE.Vector3(-0.34, 1.94, -0.69)
     elbowR = new THREE.Vector3(0.58, 1.65, -0.18); wristR = new THREE.Vector3(0.44, 1.9, -0.54); handR = new THREE.Vector3(0.34, 1.94, -0.69)
@@ -220,7 +229,7 @@ function poseArms(state: CharacterState) {
     book.visible = state === 'reviewing'
     book.position.set(0, reviewingAtSofa ? 1.42 : 2.43, reviewingAtSofa ? -0.22 : -0.73)
   }
-  if (keyboard) keyboard.visible = state !== 'reviewing' && state !== 'thinking' && !reviewingAtSofa
+  if (keyboard) keyboard.visible = state === 'working' && !reviewingAtSofa
   if (head) {
     head.rotation.x = state === 'reviewing' ? -0.18 : state === 'thinking' ? -0.06 : 0
     head.rotation.z = state === 'thinking' ? 0.04 : 0
@@ -230,22 +239,33 @@ function poseArms(state: CharacterState) {
 function setState(next: CharacterState) {
   manualState = next
   if (next === currentState) return
-  const destination = next === 'thinking' ? thinkingPosition : next === 'reviewing' || next === 'complete' ? sofaPosition : seatedPosition
+  const destination = next === 'thinking' ? thinkingPosition : next === 'reviewing' || next === 'complete' ? sofaPosition : next === 'idle' ? idlePosition : seatedPosition
   walkingToSeat = Boolean(sceneGroup.value && sceneGroup.value.position.distanceTo(destination) > 0.1)
   reviewingAtSofa = next === 'reviewing' || next === 'complete'
+  idlePoseAtFront = next === 'idle'
   returnPoseApplied = !walkingToSeat
   if (sceneGroup.value) {
     transitionFrom.copy(sceneGroup.value.position)
     transitionFromYaw = sceneGroup.value.rotation.y
     stateStartedAt = lastTime
     const loungeRoute = next === 'reviewing' || next === 'complete' || currentState === 'reviewing' || currentState === 'complete'
+    const frontRoute = next === 'idle' || currentState === 'idle'
     if (walkingToSeat && loungeRoute) {
       if (next === 'reviewing' || next === 'complete') {
+        transitionPath = currentState === 'idle'
+          ? [transitionFrom.clone(), new THREE.Vector3(-3.6, 0, 4.2), new THREE.Vector3(4.9, 0, 4.2), destination.clone()]
+          : [
+              transitionFrom.clone(),
+              new THREE.Vector3(-3.5, transitionFrom.y, Math.min(transitionFrom.z, 1.2)),
+              new THREE.Vector3(-3.5, 0, 4.2),
+              new THREE.Vector3(4.9, 0, 4.2),
+              destination.clone(),
+            ]
+      } else if (next === 'idle') {
         transitionPath = [
           transitionFrom.clone(),
-          new THREE.Vector3(-3.5, transitionFrom.y, Math.min(transitionFrom.z, 1.2)),
-          new THREE.Vector3(-3.5, 0, 4.2),
-          new THREE.Vector3(4.9, 0, 4.2),
+          new THREE.Vector3(5.8, 0, 4.2),
+          new THREE.Vector3(-2.4, 0, 4.2),
           destination.clone(),
         ]
       } else {
@@ -254,6 +274,31 @@ function setState(next: CharacterState) {
           new THREE.Vector3(5.8, 0, 4.2),
           new THREE.Vector3(-3.5, 0, 4.2),
           new THREE.Vector3(-3.5, 0, seatedPosition.z),
+          destination.clone(),
+        ]
+      }
+      const routeLength = transitionPath.slice(1).reduce((distance, point, index) => distance + point.distanceTo(transitionPath[index]), 0)
+      transitionDuration = Math.max(2.4, routeLength / 5.5)
+    } else if (walkingToSeat && frontRoute) {
+      if (next === 'idle') {
+        transitionPath = [
+          transitionFrom.clone(),
+          new THREE.Vector3(-3.6, 0, transitionFrom.z),
+          new THREE.Vector3(-3.6, 0, 4.2),
+          destination.clone(),
+        ]
+      } else if (next === 'thinking') {
+        transitionPath = [
+          transitionFrom.clone(),
+          new THREE.Vector3(-3.6, 0, 3.8),
+          new THREE.Vector3(-3.6, 0, 1.15),
+          destination.clone(),
+        ]
+      } else {
+        transitionPath = [
+          transitionFrom.clone(),
+          new THREE.Vector3(-3.6, 0, 3.8),
+          new THREE.Vector3(-3.6, 0, -0.98),
           destination.clone(),
         ]
       }
@@ -280,17 +325,14 @@ function update(time: number) {
     if (currentState !== props.state) setState(props.state)
   } else if (manualState) {
     if (currentState !== manualState) setState(manualState)
-  } else {
-    const demoState = states[Math.floor(time / 7) % states.length]
-    if (demoState !== currentState) setState(demoState)
   }
   const phase = time % 7
   // Walk to the front for thinking or to the lounge sofa for reading.
   const movingToThinking = currentState === 'thinking'
   const travel = THREE.MathUtils.clamp((time - stateStartedAt) / transitionDuration, 0, 1)
   const easedTravel = travel * travel * (3 - 2 * travel)
-  const targetPosition = movingToThinking ? thinkingPosition : currentState === 'reviewing' || currentState === 'complete' ? sofaPosition : seatedPosition
-  const targetYaw = movingToThinking ? thinkingYaw : 0
+  const targetPosition = movingToThinking ? thinkingPosition : currentState === 'reviewing' || currentState === 'complete' ? sofaPosition : currentState === 'idle' ? idlePosition : seatedPosition
+  const targetYaw = movingToThinking || currentState === 'idle' ? frontFacingYaw : 0
   if (transitionPath.length > 1 && travel < 1) {
     const segments = transitionPath.slice(1).map((point, index) => ({
       start: transitionPath[index],
@@ -322,8 +364,9 @@ function update(time: number) {
   }
   if (!movingToThinking && travel >= 1) {
     const didWalkToSeat = walkingToSeat
-    for (const part of seatedParts) part.visible = true
-    for (const part of standingLegs) part.visible = false
+    const staysStanding = currentState === 'idle'
+    for (const part of seatedParts) part.visible = !staysStanding
+    for (const part of standingLegs) part.visible = staysStanding
     if (didWalkToSeat && !returnPoseApplied) {
       poseArms(currentState)
       returnPoseApplied = true
