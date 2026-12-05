@@ -278,16 +278,16 @@ onMounted(() => {
   box(scene, [3.8, 0.52, 1.35], mat('#758e80'), [4.95, 0.55, 2.7])
   box(scene, [3.8, 1.25, 0.42], mat('#809b8b'), [4.95, 1.25, 3.27])
   for (const x of [3.85, 5.1, 6.25]) {
-    box(scene, [0.98, 0.45, 0.92], mat(x === 5.1 ? '#b98d70' : '#c5a184'), [x, 1.03, 2.39])
+    box(scene, [0.98, 0.45, 0.92], mat(x === 5.1 ? '#b98d70' : '#c5a184'), [x, 0.8, 2.39])
   }
   const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.15, 40), wood)
-  tableTop.position.set(4.9, 0.75, 0.95)
+  tableTop.position.set(4.9, 0.75, 0.3)
   tableTop.castShadow = true
   scene.add(tableTop)
-  cylinder(scene, 0.13, 0.23, 0.7, dark, [4.9, 0.37, 0.95], 16)
-  cylinder(scene, 0.18, 0.15, 0.55, mat('#e2d9c7'), [4.65, 1.08, 0.94], 20)
-  cylinder(scene, 0.14, 0.12, 0.12, mat('#789d83'), [4.65, 1.42, 0.94], 20)
-  sphere(scene, 0.17, mat('#d6a36c'), [5.2, 0.94, 0.95], 1)
+  cylinder(scene, 0.13, 0.23, 0.7, dark, [4.9, 0.37, 0.3], 16)
+  cylinder(scene, 0.18, 0.15, 0.55, mat('#e2d9c7'), [4.65, 1.08, 0.3], 20)
+  cylinder(scene, 0.14, 0.12, 0.12, mat('#789d83'), [4.65, 1.42, 0.3], 20)
+  sphere(scene, 0.17, mat('#d6a36c'), [5.2, 0.94, 0.3], 1)
 
   // Leafy floor plants, with stems built from tapered leaves.
   const plant = (x: number, z: number, scale = 1) => {
