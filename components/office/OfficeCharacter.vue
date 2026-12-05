@@ -15,7 +15,7 @@ let rightArm: THREE.Mesh[] = []
 let torso: THREE.Mesh | null = null
 let head: THREE.Group | null = null
 let book: THREE.Group | null = null
-let keyboard: THREE.Mesh | null = null
+let keyboard: THREE.Group | null = null
 let seatedParts: THREE.Object3D[] = []
 let standingLegs: THREE.Mesh[] = []
 let blinkAt = 2.4
@@ -139,10 +139,13 @@ function attach(target: THREE.Scene) {
   leftArm = [makeLimb(root, 0.145, sweater), makeLimb(root, 0.115, sweaterLight), makeLimb(root, 0.09, skin)]
   rightArm = [makeLimb(root, 0.145, sweater), makeLimb(root, 0.115, sweaterLight), makeLimb(root, 0.09, skin)]
   // Keyboard and paper prop live at desktop height, in front of the seated figure.
-  keyboard = addMesh(root, new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.055, 0.3), keyMat), [0, 2.36, -0.69])
+  keyboard = new THREE.Group()
+  keyboard.position.set(0, 0, 0)
+  root.add(keyboard)
+  addMesh(keyboard, new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.055, 0.3), keyMat), [0, 2.36, -0.69])
   for (let row = 0; row < 3; row++) {
     for (let col = 0; col < 7; col++) {
-      addMesh(root, new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.018, 0.055), material('#6b8880')),
+      addMesh(keyboard, new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.018, 0.055), material('#6b8880')),
         [-0.3 + col * 0.1, 2.397, -0.78 + row * 0.08])
     }
   }
