@@ -132,7 +132,7 @@ onMounted(() => {
 
   const scene = new THREE.Scene()
   scene.background = new THREE.Color('#dce8e3')
-  scene.fog = new THREE.Fog('#dce8e3', 35, 70)
+  // scene.fog = new THREE.Fog('#dce8e3', 35, 70)
 
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100)
   camera.position.set(38, 26, 38)
