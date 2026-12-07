@@ -13,7 +13,7 @@ function attach(scene: THREE.Scene) {
   parentScene = scene
   root = new THREE.Group()
   root.name = 'Restaurant'
-  root.position.set(...(props.position ?? [24, 0, 12]))
+  root.position.set(...(props.position ?? [24, -6, 11]))
   scene.add(root)
   const roomWall = roomMaterial('#f3efe5')
   roomBox(root, [15, 0.3, 11], roomMaterial('#eee9dc'), [0, -0.16, 0], false)

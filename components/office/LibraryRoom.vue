@@ -2,7 +2,7 @@
 
 <script setup lang="ts">
 import * as THREE from 'three'
-import { addRoomShell, disposeRoomGroup, roomBox, roomCylinder, roomMaterial, type RoomPosition } from '../../utils/office/room-kit'
+import { disposeRoomGroup, roomBox, roomCylinder, roomMaterial, type RoomPosition } from '../../utils/office/room-kit'
 
 const props = defineProps<{ position?: RoomPosition }>()
 let parentScene: THREE.Scene | null = null
@@ -13,9 +13,16 @@ function attach(scene: THREE.Scene) {
   parentScene = scene
   root = new THREE.Group()
   root.name = 'LibraryRoom'
-  root.position.set(...(props.position ?? [0, 12, 0]))
+  // update library position
+  root.position.set(...(props.position ?? [0, -6, 11]))
   scene.add(root)
-  addRoomShell(root, 15, 11, '#f7e69d', '#fbefbc', '#d7bd69')
+  const wallColor = roomMaterial('#fbefbc')
+  const trimColor = roomMaterial('#d7bd69')
+  roomBox(root, [15, 0.3, 11], roomMaterial('#f7e69d'), [0, -0.16, 0], false)
+  roomBox(root, [15, 5.8, 0.22], wallColor, [0, 2.88, -5.5])
+  roomBox(root, [0.22, 5.8, 11], wallColor, [-7.5, 2.88, 0])
+  roomBox(root, [15, 0.14, 0.28], trimColor, [0, 0.02, -5.38], false)
+  roomBox(root, [0.28, 0.14, 11], trimColor, [-7.38, 0.02, 0], false)
 
   const shelfWood = roomMaterial('#927052')
   const shelfTrim = roomMaterial('#b68d60')
@@ -44,7 +51,6 @@ function attach(scene: THREE.Scene) {
 
   bookshelf(0, -5.04, 12.8)
   bookshelf(-7.02, -0.1, 8.8, Math.PI / 2)
-  bookshelf(7.02, -0.1, 8.8, -Math.PI / 2)
 
   // Two warm reading tables with small lamps and cushioned chairs.
   const table = (x: number, z: number) => {
