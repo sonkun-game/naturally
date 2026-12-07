@@ -2,6 +2,10 @@
   <main class="office-page">
     <div ref="mount" class="office-canvas" aria-label="3D office scene" />
     <OfficeRoom ref="officeRoom" />
+    <OfficeHall ref="hallRoom" />
+    <OfficeMeetingRoom ref="meetingRoom" />
+    <OfficeLibraryRoom ref="libraryRoom" />
+    <OfficeRestaurant ref="restaurantRoom" />
     <OfficeCharacter ref="officeCharacter" />
     <div class="state-controls" role="group" aria-label="Character states">
       <button
@@ -62,6 +66,10 @@ const officeRoom = ref<{
   update: (time: number) => void
   detach: () => void
 } | null>(null)
+const hallRoom = ref<{ attach: (scene: THREE.Scene) => void; update: (time: number) => void; detach: () => void } | null>(null)
+const meetingRoom = ref<{ attach: (scene: THREE.Scene) => void; detach: () => void } | null>(null)
+const libraryRoom = ref<{ attach: (scene: THREE.Scene) => void; detach: () => void } | null>(null)
+const restaurantRoom = ref<{ attach: (scene: THREE.Scene) => void; detach: () => void } | null>(null)
 type CharacterState = 'idle' | 'working' | 'thinking' | 'reviewing' | 'complete'
 const characterStates: { id: CharacterState; label: string }[] = [
   { id: 'idle', label: 'Idle' },
@@ -124,10 +132,10 @@ onMounted(() => {
 
   const scene = new THREE.Scene()
   scene.background = new THREE.Color('#dce8e3')
-  scene.fog = new THREE.Fog('#dce8e3', 22, 42)
+  scene.fog = new THREE.Fog('#dce8e3', 35, 70)
 
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100)
-  camera.position.set(13, 11, 15)
+  camera.position.set(38, 26, 38)
 
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -139,11 +147,11 @@ onMounted(() => {
   host.appendChild(renderer.domElement)
 
   controls = new OrbitControls(camera, renderer.domElement)
-  controls.target.set(0, 2.3, 0)
+  controls.target.set(12, 2.3, 6)
   controls.enableDamping = true
   controls.dampingFactor = 0.055
-  controls.minDistance = 13
-  controls.maxDistance = 28
+  controls.minDistance = 28
+  controls.maxDistance = 64
   controls.minPolarAngle = 0.35
   controls.maxPolarAngle = Math.PI * 0.48
   controls.minAzimuthAngle = -Math.PI * 0.38
@@ -163,6 +171,10 @@ onMounted(() => {
   scene.add(sun)
 
   officeRoom.value?.attach(scene)
+  hallRoom.value?.attach(scene)
+  meetingRoom.value?.attach(scene)
+  libraryRoom.value?.attach(scene)
+  restaurantRoom.value?.attach(scene)
 
   const clock = new THREE.Clock()
   const animate = () => {
@@ -170,6 +182,7 @@ onMounted(() => {
     const t = clock.getElapsedTime()
     officeCharacter.value?.update(t, camera, host.clientWidth, host.clientHeight)
     officeRoom.value?.update(t)
+    hallRoom.value?.update(t)
     controls?.update()
     renderer?.render(scene, camera)
   }
@@ -192,6 +205,10 @@ onBeforeUnmount(() => {
   cancelAnimationFrame(frameId)
   officeCharacter.value?.detach()
   officeRoom.value?.detach()
+  hallRoom.value?.detach()
+  meetingRoom.value?.detach()
+  libraryRoom.value?.detach()
+  restaurantRoom.value?.detach()
   resizeObserver?.disconnect()
   controls?.dispose()
   if (renderer) {
