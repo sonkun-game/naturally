@@ -6,6 +6,8 @@
     <OfficeMeetingRoom ref="meetingRoom" />
     <OfficeLibraryRoom ref="libraryRoom" />
     <OfficeRestaurant ref="restaurantRoom" />
+    <OfficeGrass ref="grassRoom" />
+    <OfficeTree ref="treeRoom" />
     <OfficeCharacter ref="officeCharacter" />
     <!-- <div class="state-controls" role="group" aria-label="Character states">
       <button
@@ -70,6 +72,8 @@ const hallRoom = ref<{ attach: (scene: THREE.Scene) => void; update: (time: numb
 const meetingRoom = ref<{ attach: (scene: THREE.Scene) => void; detach: () => void } | null>(null)
 const libraryRoom = ref<{ attach: (scene: THREE.Scene) => void; detach: () => void } | null>(null)
 const restaurantRoom = ref<{ attach: (scene: THREE.Scene) => void; detach: () => void } | null>(null)
+const grassRoom = ref<{ attach: (scene: THREE.Scene) => void; detach: () => void } | null>(null)
+const treeRoom = ref<{ attach: (scene: THREE.Scene) => void; detach: () => void } | null>(null)
 type CharacterState = 'idle' | 'working' | 'thinking' | 'reviewing' | 'complete'
 const characterStates: { id: CharacterState; label: string }[] = [
   { id: 'idle', label: 'Idle' },
@@ -134,7 +138,7 @@ onMounted(() => {
   scene.background = new THREE.Color('#dce8e3')
   // scene.fog = new THREE.Fog('#dce8e3', 35, 70)
 
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100)
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 300)
   // Front-facing, slightly elevated view that frames the full room layout.
   camera.position.set(12, 18, 46)
 
@@ -148,11 +152,11 @@ onMounted(() => {
   host.appendChild(renderer.domElement)
 
   controls = new OrbitControls(camera, renderer.domElement)
-  controls.target.set(12, 1, 6)
+  controls.target.set(12, 0, 8)
   controls.enableDamping = true
   controls.dampingFactor = 0.055
   controls.minDistance = 28
-  controls.maxDistance = 64
+  controls.maxDistance = 96
   controls.minPolarAngle = 0.35
   controls.maxPolarAngle = Math.PI * 0.48
   controls.minAzimuthAngle = -Math.PI * 0.38
@@ -176,6 +180,8 @@ onMounted(() => {
   meetingRoom.value?.attach(scene)
   libraryRoom.value?.attach(scene)
   restaurantRoom.value?.attach(scene)
+  grassRoom.value?.attach(scene)
+  treeRoom.value?.attach(scene)
 
   const clock = new THREE.Clock()
   const animate = () => {
@@ -210,6 +216,8 @@ onBeforeUnmount(() => {
   meetingRoom.value?.detach()
   libraryRoom.value?.detach()
   restaurantRoom.value?.detach()
+  grassRoom.value?.detach()
+  treeRoom.value?.detach()
   resizeObserver?.disconnect()
   controls?.dispose()
   if (renderer) {
