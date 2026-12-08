@@ -7,6 +7,7 @@
     <OfficeLibraryRoom ref="libraryRoom" />
     <OfficeRestaurant ref="restaurantRoom" />
     <OfficeGrass ref="grassRoom" />
+    <OfficeBrickPath ref="brickPath" />
     <OfficeTree ref="treeRoom" />
     <OfficeCharacter ref="officeCharacter" />
     <!-- <div class="state-controls" role="group" aria-label="Character states">
@@ -73,6 +74,7 @@ const meetingRoom = ref<{ attach: (scene: THREE.Scene) => void; detach: () => vo
 const libraryRoom = ref<{ attach: (scene: THREE.Scene) => void; detach: () => void } | null>(null)
 const restaurantRoom = ref<{ attach: (scene: THREE.Scene) => void; detach: () => void } | null>(null)
 const grassRoom = ref<{ attach: (scene: THREE.Scene) => void; detach: () => void } | null>(null)
+const brickPath = ref<{ attach: (scene: THREE.Scene) => void; detach: () => void } | null>(null)
 const treeRoom = ref<{ attach: (scene: THREE.Scene) => void; detach: () => void } | null>(null)
 type CharacterState = 'idle' | 'working' | 'thinking' | 'reviewing' | 'complete'
 const characterStates: { id: CharacterState; label: string }[] = [
@@ -181,6 +183,7 @@ onMounted(() => {
   libraryRoom.value?.attach(scene)
   restaurantRoom.value?.attach(scene)
   grassRoom.value?.attach(scene)
+  brickPath.value?.attach(scene)
   treeRoom.value?.attach(scene)
 
   const clock = new THREE.Clock()
@@ -217,6 +220,7 @@ onBeforeUnmount(() => {
   libraryRoom.value?.detach()
   restaurantRoom.value?.detach()
   grassRoom.value?.detach()
+  brickPath.value?.detach()
   treeRoom.value?.detach()
   resizeObserver?.disconnect()
   controls?.dispose()

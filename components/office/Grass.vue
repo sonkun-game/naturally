@@ -67,10 +67,15 @@ function attach(scene: THREE.Scene) {
   const hedgeY = hedgeHeight / 2
   const hedgeX = lawnWidth / 2 + hedgeThickness / 2
   const hedgeZ = lawnDepth / 2 + hedgeThickness / 2
+  const entranceWidth = 9.4
+  const frontHedgeLength = (lawnWidth + hedgeThickness - entranceWidth) / 2
+  const frontHedgeX = entranceWidth / 2 + frontHedgeLength / 2
   roomBox(root, [lawnWidth + hedgeThickness, hedgeHeight, hedgeThickness], hedgeMaterial,
     [0, hedgeY, -hedgeZ])
-  roomBox(root, [lawnWidth + hedgeThickness, hedgeHeight, hedgeThickness], hedgeMaterial,
-    [0, hedgeY, hedgeZ])
+  roomBox(root, [frontHedgeLength, hedgeHeight, hedgeThickness], hedgeMaterial,
+    [-frontHedgeX, hedgeY, hedgeZ])
+  roomBox(root, [frontHedgeLength, hedgeHeight, hedgeThickness], hedgeMaterial,
+    [frontHedgeX, hedgeY, hedgeZ])
   roomBox(root, [hedgeThickness, hedgeHeight, lawnDepth], hedgeMaterial,
     [-hedgeX, hedgeY, 0])
   roomBox(root, [hedgeThickness, hedgeHeight, lawnDepth], hedgeMaterial,
