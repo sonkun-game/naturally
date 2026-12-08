@@ -7,7 +7,7 @@
     <OfficeLibraryRoom ref="libraryRoom" />
     <OfficeRestaurant ref="restaurantRoom" />
     <OfficeCharacter ref="officeCharacter" />
-    <div class="state-controls" role="group" aria-label="Character states">
+    <!-- <div class="state-controls" role="group" aria-label="Character states">
       <button
         v-for="state in characterStates"
         :key="state.id"
@@ -25,7 +25,7 @@
         <svg v-else-if="state.id === 'reviewing'" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h6a3 3 0 0 1 3 3v12a3 3 0 0 0-3-3H4zM20 4.5h-4a3 3 0 0 0-3 3v12a3 3 0 0 1 3-3h4z" /><path d="M6.5 8h3m-3 3h3m5-3h3m-3 3h3" /></svg>
         <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6l.7-1.4a1.7 1.7 0 0 1 3.2 1v3.2c0 4-2.5 6.2-6.1 6.2h-2.2c-2 0-3.3-.8-4.5-2.4L5.6 15a1.8 1.8 0 0 1 2.7-2.3L11 15" /><path d="M5 3 3 1m16 2 2-2" /></svg>
       </button>
-    </div>
+    </div> -->
     <form class="task-composer" @submit.prevent="assignTask">
       <input
         v-model="taskMessage"
@@ -135,7 +135,8 @@ onMounted(() => {
   // scene.fog = new THREE.Fog('#dce8e3', 35, 70)
 
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100)
-  camera.position.set(38, 26, 38)
+  // Front-facing, slightly elevated view that frames the full room layout.
+  camera.position.set(12, 18, 46)
 
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -147,7 +148,7 @@ onMounted(() => {
   host.appendChild(renderer.domElement)
 
   controls = new OrbitControls(camera, renderer.domElement)
-  controls.target.set(12, 2.3, 6)
+  controls.target.set(12, 1, 6)
   controls.enableDamping = true
   controls.dampingFactor = 0.055
   controls.minDistance = 28
@@ -228,7 +229,7 @@ body { background: #dce8e3; }
 .office-canvas { position: absolute; inset: 0; }
 .office-canvas :deep(canvas) { display: block; width: 100%; height: 100%; cursor: grab; outline: none; }
 .office-canvas :deep(canvas:active) { cursor: grabbing; }
-.state-controls { position: absolute; z-index: 4; left: 50%; bottom: max(5.5vh, 28px); display: flex; align-items: center; gap: 13px; padding: 12px 16px; transform: translateX(-50%); border: 1px solid rgba(255,255,255,.82); border-radius: 24px; background: rgba(248,250,246,.78); box-shadow: 0 12px 38px rgba(42,63,55,.2), inset 0 1px rgba(255,255,255,.9); backdrop-filter: blur(18px); }
+.state-controls { position: absolute; z-index: 4; left: 14%; bottom: max(5.5vh, 28px); display: flex; align-items: center; gap: 13px; padding: 12px 16px; transform: translateX(-50%); border: 1px solid rgba(255,255,255,.82); border-radius: 24px; background: rgba(248,250,246,.78); box-shadow: 0 12px 38px rgba(42,63,55,.2), inset 0 1px rgba(255,255,255,.9); backdrop-filter: blur(18px); }
 .state-button { display: grid; width: 52px; height: 52px; flex: 0 0 52px; place-items: center; border: 1px solid rgba(255,255,255,.84); border-radius: 18px; color: #fff; cursor: pointer; box-shadow: 0 5px 14px rgba(40,55,49,.16), inset 0 1px rgba(255,255,255,.32); transition: transform .18s ease, box-shadow .18s ease, filter .18s ease; }
 .state-button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .state-button:hover { transform: translateY(-4px); filter: saturate(1.16) brightness(1.06); box-shadow: 0 10px 20px rgba(40,55,49,.23), inset 0 1px rgba(255,255,255,.35); }

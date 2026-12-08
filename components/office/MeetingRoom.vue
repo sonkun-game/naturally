@@ -17,8 +17,8 @@ function attach(scene: THREE.Scene) {
   scene.add(root)
   const roomWall = roomMaterial('#cef3d2')
   roomBox(root, [15, 0.3, 11], roomMaterial('#a8e9b4'), [0, -0.16, 0], false)
-  roomBox(root, [15, 5.8, 0.22], roomWall, [0, 2.88, -5.5])
-  roomBox(root, [0.22, 5.8, 11], roomWall, [7.5, 2.88, 0])
+  roomBox(root, [15, 7, 0.22], roomWall, [0, 3.25, -5.5])
+  roomBox(root, [0.22, 7, 11], roomWall, [7.5, 3.25, 0])
   roomBox(root, [15, 0.14, 0.28], roomMaterial('#7ac58d'), [0, 0.02, -5.38], false)
   roomBox(root, [0.28, 0.14, 11], roomMaterial('#7ac58d'), [7.38, 0.02, 0], false)
 

@@ -17,10 +17,22 @@ function attach(scene: THREE.Scene) {
   root.position.set(...(props.position ?? [12, 0, 0]))
   scene.add(root)
 
-  const width = 8
+  const width = 9
   const depth = 11
-  // Keep the hall open: only its floor remains, without enclosing walls.
-  roomBox(root, [width, 0.3, depth], roomMaterial('#9bd1f6'), [0, -0.16, 0], false)
+  const courtCenterZ = 12
+  const fountainStartZ = courtCenterZ - depth / 2
+  const stairWidth = width
+  const stairRise = 0.75
+  const stairRunStart = 0.3
+  const stairDepth = (fountainStartZ - stairRunStart) / 8
+  const foundationY = -6.75
+  // Leave a center opening for the descending block staircase.
+  const hallFloor = roomMaterial('#9bd1f6')
+  const hallLandingDepth = stairRunStart + depth / 2
+  roomBox(root, [width, 0.3, hallLandingDepth], hallFloor,
+    [0, -0.16, (stairRunStart - depth / 2) / 2], false)
+  // Back wall bridges the gap between the neighboring office and meeting room walls.
+  roomBox(root, [width, 7, 0.22], roomMaterial('#b6ddf6'), [0, 3.25, -depth / 2])
   const blue = roomMaterial('#83bde7')
   const blueLight = roomMaterial('#d7efff')
   const metal = roomMaterial('#557f99', 0.4, 0.55)
@@ -36,7 +48,7 @@ function attach(scene: THREE.Scene) {
 
   // The lower blue court and fountain continue the center bay of the plan.
   const court = new THREE.Group()
-  court.position.z = 12
+  court.position.set(0, -6, courtCenterZ)
   root.add(court)
   roomBox(court, [width, 0.3, depth], roomMaterial('#9bd1f6'), [0, -0.16, 0], false)
 
@@ -56,16 +68,18 @@ function attach(scene: THREE.Scene) {
   jet.position.set(0, 1.94, 0.2)
   court.add(jet)
 
-  // A short ladder-like bridge connects the hall floor to the fountain court.
+  // Stacked rectangular blocks form stairs down to the lowered fountain court.
   const connector = new THREE.Group()
   root.add(connector)
-  const rail = roomMaterial('#3d6178', 0.38, 0.52)
-  roomBox(connector, [3.2, 0.12, 1.2], roomMaterial('#83bde7'), [0, 0.02, 6], false)
-  for (const x of [-1.25, 1.25]) {
-    roomBox(connector, [0.12, 0.14, 1.35], rail, [x, 0.18, 6])
-  }
-  for (let rung = 0; rung < 5; rung++) {
-    roomBox(connector, [2.35, 0.045, 0.075], roomMaterial('#d4eafa'), [0, 0.12, 5.52 + rung * 0.24], false)
+  const firstStepZ = stairRunStart + stairDepth / 2
+  const stepColors = ['#77b7dc', '#83c2e5', '#70afd5', '#8ac8e8']
+  for (let step = 0; step < 8; step++) {
+    const topY = -step * stairRise
+    const blockHeight = topY - foundationY
+    const centerY = foundationY + blockHeight / 2
+    const centerZ = firstStepZ + step * stairDepth
+    roomBox(connector, [stairWidth, blockHeight, stairDepth],
+      roomMaterial(stepColors[step % stepColors.length]), [0, centerY, centerZ])
   }
 }
 
