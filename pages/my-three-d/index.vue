@@ -21,10 +21,12 @@
 </template>
 
 <script setup lang="ts">
-import Banana from '~/components/ThreeDObject/Banana.vue'
+import Banana from '~/components/ThreeDObject/Banana.vue';
+import CharacterFbx from '~/components/ThreeDObject/CharacterFbx.vue';
 
 const listObjectThreeD = [
   { id: 'banana', name: 'Nải chuối', component: Banana },
+  { id: 'character', name: 'Karakter', component: CharacterFbx },
   { id: 'empty-2', name: '', component: null },
   { id: 'empty-3', name: '', component: null },
   { id: 'empty-4', name: '', component: null },
