@@ -10,19 +10,59 @@
       <article
         v-for="object in listObjectThreeD"
         :key="object.id"
-        class="object-card"
+        class="object-entry"
         :aria-label="object.name || 'Ô trống'"
       >
-        <component :is="object.component" v-if="object.component" />
-        <div v-else class="empty-object" aria-hidden="true"></div>
+        <div class="object-card">
+          <!-- Nếu object.id là 'character', hiển thị component CharacterFbx -->
+          <CharacterFbx
+            v-if="object.id === 'character'"
+            :list-fbx="myListFbx"
+            :current-status="currentStatus"
+            @list-status="handleListStatus"
+          />
+          <!-- Nếu object.component là một component hợp lệ, hiển thị nó -->
+          <component :is="object.component" v-else-if="object.component" />
+          <!-- Nếu object.component là null, hiển thị một ô trống -->
+          <div v-else class="empty-object" aria-hidden="true"></div>
+        </div>
+
+        <div v-if="object.id === 'character' && listStatus.length" class="status-buttons" aria-label="Trạng thái nhân vật">
+          <button
+            v-for="status in listStatus"
+            :key="status"
+            type="button"
+            class="status-button"
+            :class="{ 'status-button-active': currentStatus === status }"
+            :aria-pressed="currentStatus === status"
+            @click="currentStatus = status"
+          >
+            {{ status }}
+          </button>
+        </div>
       </article>
     </section>
   </main>
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
 import Banana from '~/components/ThreeDObject/Banana.vue';
 import CharacterFbx from '~/components/ThreeDObject/CharacterFbx.vue';
+
+const myListFbx = [
+  { id: 'chatgpt-default', link: '/models/chatgpt.fbx' },
+  { id: 'body-block', link: '/models/BodyBlock.fbx' },
+  { id: 'strut-walking', link: '/models/StrutWalking.fbx' },
+  { id: 'zombie-stand-up', link: '/models/ZombieStandUp.fbx' },
+]
+
+const currentStatus = ref<string>()
+const listStatus = ref<string[]>([])
+
+const handleListStatus = (statuses: string[]) => {
+  listStatus.value = statuses
+}
 
 const listObjectThreeD = [
   { id: 'banana', name: 'Nải chuối', component: Banana },
@@ -89,6 +129,40 @@ h1 {
   border-radius: 1.25rem;
   background: #fff;
   box-shadow: 0 12px 32px rgb(47 61 37 / 9%), 0 2px 8px rgb(47 61 37 / 4%);
+}
+
+.object-entry {
+  min-width: 250px;
+}
+
+.object-entry .object-card {
+  min-width: 0;
+}
+
+.status-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.85rem 0.25rem 0;
+}
+
+.status-button {
+  flex: 0 0 auto;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #dbe1d2;
+  border-radius: 999px;
+  background: #fff;
+  color: #526047;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.status-button:hover,
+.status-button-active {
+  border-color: #425b30;
+  background: #425b30;
+  color: #fff;
 }
 
 .empty-object {
